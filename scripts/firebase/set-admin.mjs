@@ -1,10 +1,3 @@
-// Marca (ou desmarca) uma conta do Firebase Auth como administradora do app: /chaCasaNova/admins/<uid> = true.
-// É o único jeito de dar acesso ao painel: as regras do banco não deixam o navegador escrever em /admins.
-//
-// uso:  node scripts/firebase/set-admin.mjs <e-mail ou uid>            (simulação)
-//       node scripts/firebase/set-admin.mjs <e-mail ou uid> --apply    (grava)
-//       node scripts/firebase/set-admin.mjs <e-mail ou uid> --remove --apply   (revoga o acesso)
-//       acrescente --emulator para usar os emuladores locais (yarn emulators)
 import { connect, fail, printBanner, readArgs, ROOT } from './lib.mjs';
 
 const { values, positionals } = readArgs({ remove: { type: 'boolean', default: false } });
@@ -14,7 +7,6 @@ if (!who) fail('informe o e-mail ou o UID da conta. Ex.: node scripts/firebase/s
 const connection = connect(values);
 printBanner(connection, values.apply);
 
-// confere no Auth que a conta existe (evita gravar um UID digitado errado)
 let user;
 try {
   user = who.includes('@') ? await connection.auth.getUserByEmail(who) : await connection.auth.getUser(who);

@@ -1,17 +1,11 @@
-// project-imports
 import { isValidDatabaseKey } from 'utils/isValidDatabaseKey';
 import { ApiError, HttpClient } from './http-client';
 
-// ==============================|| CRUD FACTORY - REALTIME DATABASE ||============================== //
-
-/** valor gravado no banco: o `id` é a chave do registro, não um campo dele */
 type Stored<Type> = Omit<Type, 'id'>;
 
-/** o servidor troca este valor pela hora dele ao gravar: o relógio do navegador não entra */
 const SERVER_TIMESTAMP = { '.sv': 'timestamp' } as const;
 
 interface CrudOptions<Type> {
-  /** ordem da lista devolvida por `all` (o banco devolve os registros por chave) */
   compare?: (a: Type, b: Type) => number;
 }
 
@@ -22,16 +16,19 @@ export function crudFactory<Type extends { id: string }, InputType extends objec
   const withId = (id: string, stored: Stored<Type>) => ({ ...stored, id }) as unknown as Type;
 
   const pathOf = (id: string) => {
-    // o id pode vir da URL da página: nunca deixa que ele mude o caminho da chamada
     if (!isValidDatabaseKey(id)) throw new ApiError('not-found', 'Identificador inválido');
     return `${endpoint}/${id}`;
   };
 
+  const fromRecord = (stored: Record<string, Stored<Type>> | null | undefined): Type[] => {
+    const list = Object.entries(stored ?? {}).map(([id, value]) => withId(id, value));
+    return compare ? list.sort(compare) : list;
+  };
+
   return {
+    fromRecord,
     async all(): Promise<Type[]> {
-      const stored = await HttpClient.get<Record<string, Stored<Type>> | null>(endpoint);
-      const list = Object.entries(stored ?? {}).map(([id, value]) => withId(id, value));
-      return compare ? list.sort(compare) : list;
+      return fromRecord(await HttpClient.get<Record<string, Stored<Type>> | null>(endpoint));
     },
     async get({ id }: { id: string }): Promise<Type> {
       const stored = await HttpClient.get<Stored<Type> | null>(pathOf(id));

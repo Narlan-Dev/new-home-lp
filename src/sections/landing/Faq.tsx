@@ -1,4 +1,3 @@
-// material-ui
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
@@ -7,10 +6,8 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Reveal from 'components/Reveal';
 import Section from 'components/Section';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
@@ -20,10 +17,7 @@ import { FAQ_ITEMS } from 'constants/faq';
 import { SECTION_IDS } from 'constants/routes';
 import { buildWhatsappUrl } from 'utils/links';
 
-// assets
 import { PlusIcon } from 'assets/icons';
-
-// ==============================|| LANDING - FAQ PAGE ||============================== //
 
 export default function Faq() {
   const intl = useIntl();
@@ -70,13 +64,11 @@ export default function Faq() {
           </Reveal>
         </Stack>
 
-        {/* o design mostra todas as respostas abertas; cada item pode ser recolhido/aberto. As perguntas entram em cascata. */}
         <Box>
           {FAQ_ITEMS.map((id) => (
             <Reveal key={id} group="faq" stagger={100} delay={150} distance={24}>
               <Accordion defaultExpanded>
                 <AccordionSummary expandIcon={<PlusIcon />} aria-controls={`faq-${id}-content`} id={`faq-${id}-header`}>
-                  {/* altura de linha em px: o Figma arredonda a caixa do texto (28,6 -> 29), e isso se acumula nos 5 itens */}
                   <Typography variant="h5" component="span" sx={{ display: 'block', lineHeight: { xs: '24px', md: '29px' } }}>
                     <SafeFormattedMessage id={`landing.faq.items.${id}.question`} />
                   </Typography>

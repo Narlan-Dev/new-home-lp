@@ -1,18 +1,14 @@
 import { ReactNode, Suspense, use } from 'react';
 
-// third-party
 import { IntlProvider, MessageFormatElement } from 'react-intl';
 
-// project-imports
 import Loader from './Loader';
 import config from 'config';
 
-// types
 import { I18n } from 'types/config';
 
 type Messages = Record<string, string> | Record<string, MessageFormatElement[]>;
 
-// load locales files
 const localeLoaders: Record<I18n, () => Promise<{ default: Messages }>> = {
   'pt-br': () => import('utils/locales/pt-br.json')
 };
@@ -33,8 +29,6 @@ function LocaleProvider({ locale, children }: { locale: I18n; children: ReactNod
     </IntlProvider>
   );
 }
-
-// ==============================|| LOCALIZATION ||============================== //
 
 export default function Locales({ children }: { children: ReactNode }) {
   return (

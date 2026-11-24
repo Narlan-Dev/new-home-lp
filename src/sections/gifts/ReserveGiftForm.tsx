@@ -1,39 +1,41 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Link from '@mui/material/Link';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import FormField from 'components/@extended/FormField';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
-import { reserveGift } from 'framework/rest/reservations';
-import { emptyReserveGiftValues, firstName, formatWhatsapp, ReserveGiftField, validateReserveGift } from './ReserveGiftForm.schema';
+import { isGiftUnavailable, useReserveGiftMutation } from 'framework/rest/reservations';
+import {
+  emptyReserveGiftValues,
+  firstName,
+  formatWhatsapp,
+  RESERVE_LIMITS,
+  ReserveGiftField,
+  validateReserveGift
+} from './ReserveGiftForm.schema';
 import colors from 'themes/theme/default';
+import { clearGuestProfile, loadGuestProfile, saveGuestProfile } from 'utils/guestProfile';
 
-// types
 import { Gift, ReserveGiftValues } from 'types/gifts';
 
-// assets
 import { CheckIcon } from 'assets/icons';
 
 interface ReserveGiftFormProps {
   gift: Gift;
   onCancel: () => void;
-  /** chamado após reservar, com o primeiro nome da pessoa */
   onReserved: (guestName: string) => void;
 }
 
 const fieldId = (field: ReserveGiftField) => `reserve-${field}`;
 
-// caixa de seleção do design: 20px, raio 6 e borda de 1px
 const checkboxSx = {
   width: 20,
   height: 20,
@@ -43,20 +45,28 @@ const checkboxSx = {
   flexShrink: 0
 };
 
-// ==============================|| GIFTS - RESERVE FORM ||============================== //
-
 export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveGiftFormProps) {
   const intl = useIntl();
-  const [values, setValues] = useState<ReserveGiftValues>(emptyReserveGiftValues);
+  const [savedProfile, setSavedProfile] = useState(loadGuestProfile);
+  const [values, setValues] = useState<ReserveGiftValues>(() => ({ ...emptyReserveGiftValues, ...savedProfile }));
+  const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<Partial<Record<ReserveGiftField, string>>>({});
-  const [pending, setPending] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const [failure, setFailure] = useState<'unavailable' | 'generic' | null>(null);
+  const { mutateAsync: reserve, isPending: pending, isSuccess } = useReserveGiftMutation();
+  const takenByOther = gift.reserved === true && !pending && !isSuccess;
+
+  const handleClearProfile = () => {
+    clearGuestProfile();
+    setSavedProfile(null);
+    setValues(emptyReserveGiftValues);
+    setErrors({});
+  };
 
   const handleChange =
     (field: 'name' | 'email' | 'message' | 'whatsapp') => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const value = field === 'whatsapp' ? formatWhatsapp(event.target.value) : event.target.value;
       setValues((current) => ({ ...current, [field]: value }));
-      if (field !== 'message') setErrors((current) => ({ ...current, [field]: undefined }));
+      setErrors((current) => ({ ...current, [field]: undefined }));
     };
 
   const errorText = (field: ReserveGiftField) => (errors[field] ? intl.formatMessage({ id: errors[field] }) : undefined);
@@ -66,25 +76,43 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
 
     const found = validateReserveGift(values);
     setErrors(found);
-    const firstInvalid = (['name', 'whatsapp', 'email'] as const).find((field) => found[field]);
+    const firstInvalid = (['name', 'whatsapp', 'email', 'message'] as const).find((field) => found[field]);
     if (firstInvalid) {
-      document.getElementById(fieldId(firstInvalid))?.focus();
+      document.getElementById(firstInvalid === 'message' ? 'reserve-message' : fieldId(firstInvalid))?.focus();
       return;
     }
 
-    setPending(true);
-    setSubmitFailed(false);
+    setFailure(null);
     try {
-      await reserveGift(gift, values);
-      onReserved(firstName(values.name));
-    } catch {
-      setSubmitFailed(true);
-      setPending(false);
+      await reserve({ gift, values });
+    } catch (error) {
+      setFailure(isGiftUnavailable(error) ? 'unavailable' : 'generic');
+      return;
     }
+
+    if (remember)
+      saveGuestProfile({ name: values.name.trim(), whatsapp: values.whatsapp, email: values.email.trim(), anonymous: values.anonymous });
+    else clearGuestProfile();
+    onReserved(firstName(values.name));
   };
 
   return (
     <Stack component="form" noValidate onSubmit={handleSubmit} sx={{ gap: { xs: '20px', md: 3 } }}>
+      {savedProfile && (
+        <Typography variant="body2" role="status" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
+          <SafeFormattedMessage id="reserve.remembered" values={{ name: firstName(savedProfile.name) }} />{' '}
+          <Link
+            component="button"
+            type="button"
+            onClick={handleClearProfile}
+            underline="always"
+            sx={{ color: 'primary.main', verticalAlign: 'baseline' }}
+          >
+            <SafeFormattedMessage id="reserve.remembered.clear" />
+          </Link>
+        </Typography>
+      )}
+
       <FormField
         id={fieldId('name')}
         label={<SafeFormattedMessage id="reserve.field.name.label" />}
@@ -93,7 +121,7 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
         errorText={errorText('name')}
         value={values.name}
         onChange={handleChange('name')}
-        slotProps={{ input: { autoComplete: 'name', 'aria-required': true } }}
+        slotProps={{ input: { autoComplete: 'name', 'aria-required': true, maxLength: RESERVE_LIMITS.nameMax } }}
       />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: { xs: '20px', md: 2 } }}>
@@ -112,7 +140,6 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
           label={<SafeFormattedMessage id="reserve.field.email.label" />}
           placeholder={intl.formatMessage({ id: 'reserve.field.email.placeholder' })}
           helperText={<SafeFormattedMessage id="reserve.field.email.help" />}
-          // no mobile do design o campo de e-mail não tem texto de ajuda (a mensagem de erro continua aparecendo)
           helperTextSx={{ display: { xs: 'none', md: 'block' } }}
           errorText={errorText('email')}
           value={values.email}
@@ -127,8 +154,10 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
         minRows={3}
         label={<SafeFormattedMessage id="reserve.field.message.label" />}
         placeholder={intl.formatMessage({ id: 'reserve.field.message.placeholder' })}
+        errorText={errorText('message')}
         value={values.message}
         onChange={handleChange('message')}
+        slotProps={{ input: { maxLength: RESERVE_LIMITS.messageMax } }}
       />
 
       <FormControlLabel
@@ -164,6 +193,39 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
         slotProps={{ typography: { component: 'div' } }}
       />
 
+      <FormControlLabel
+        sx={{ alignItems: 'flex-start', m: 0, gap: 1.5 }}
+        control={
+          <Checkbox
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+            disableRipple
+            icon={<Box sx={checkboxSx} />}
+            checkedIcon={
+              <Box
+                sx={{
+                  ...checkboxSx,
+                  display: 'grid',
+                  placeItems: 'center',
+                  bgcolor: 'primary.main',
+                  borderColor: 'primary.main',
+                  color: 'common.white'
+                }}
+              >
+                <CheckIcon size={14} />
+              </Box>
+            }
+            sx={{ p: 0 }}
+          />
+        }
+        label={
+          <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.5, fontSize: '0.875rem' }}>
+            <SafeFormattedMessage id="reserve.field.remember" />
+          </Typography>
+        }
+        slotProps={{ typography: { component: 'div' } }}
+      />
+
       <Stack
         sx={{
           flexDirection: { xs: 'column', md: 'row' },
@@ -172,7 +234,7 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
           pt: { xs: 1, md: 0 }
         }}
       >
-        <Button type="submit" variant="contained" loading={pending}>
+        <Button type="submit" variant="contained" loading={pending} disabled={takenByOther || failure === 'unavailable'}>
           <SafeFormattedMessage id="reserve.submit" />
         </Button>
         <Button variant="outlined" onClick={onCancel} disabled={pending}>
@@ -184,9 +246,9 @@ export default function ReserveGiftForm({ gift, onCancel, onReserved }: ReserveG
         <SafeFormattedMessage id="reserve.note" />
       </Typography>
 
-      {submitFailed && (
+      {(takenByOther || failure) && (
         <Typography variant="caption" role="alert" sx={{ color: 'error.main', textAlign: { xs: 'center', md: 'left' } }}>
-          <SafeFormattedMessage id="reserve.error.generic" />
+          <SafeFormattedMessage id={takenByOther || failure === 'unavailable' ? 'reserve.error.unavailable' : 'reserve.error.generic'} />
         </Typography>
       )}
     </Stack>

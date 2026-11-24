@@ -2,20 +2,16 @@ interface CalendarEvent {
   title: string;
   description?: string;
   location?: string;
-  /** data/hora de início em ISO 8601 (com fuso) */
   startsAt: string;
   endsAt: string;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-// formato UTC do iCalendar: 20261212T180000Z
 const toIcsDate = (date: Date) =>
   `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
 
 const escapeText = (text: string) => text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
-
-// ==============================|| UTILS - CALENDAR (.ics) ||============================== //
 
 export function buildIcs({ title, description, location, startsAt, endsAt }: CalendarEvent) {
   const lines = [

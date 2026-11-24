@@ -1,4 +1,4 @@
-# Chá de Casa Nova — Luarnderson & Paty
+# Chá de Casa Nova — Luanderson & Paty
 
 Landing page de um chá de casa nova (informações do evento, programação, lista de presentes com reserva, FAQ, Pix e contato), implementada por engenharia reversa do design do Figma ([arquivo `kZXVLomBUH1YbLtjfu9eJi`](https://www.figma.com/design/kZXVLomBUH1YbLtjfu9eJi)) e organizada como o front-end da **cinova-portal**. A lista de presentes vem do **Firebase Realtime Database** e é mantida pelo casal numa área administrativa (`/admin`), sem back-end próprio.
 
@@ -48,6 +48,7 @@ yarn start            # http://localhost:3000
 | `yarn firebase:backup` | Salva os dados do banco real em `backups/` (só lê); com `--restore <arquivo>` simula e, com `--apply`, restaura os presentes |
 | `yarn firebase:seed`  | Cadastra os 8 presentes de exemplo (simulação por padrão; `--apply` grava)  |
 | `yarn firebase:set-admin <e-mail>` | Dá (ou, com `--remove`, tira) o acesso de administrador a uma conta |
+| `yarn firebase:migrate-root` | Move os dados do prefixo antigo `/chaCasaNova` para `/new_home_lp`: sem flags simula; `--apply` copia e confere; `--remove-old --apply` apaga o antigo (só se a cópia for idêntica) |
 
 ## Stack
 
@@ -57,17 +58,18 @@ React **19.3.1** · Vite 8 · TypeScript 6.0 (strict) · MUI 9 + Emotion · Reac
 
 **Como funciona.** O navegador fala direto com o Firebase, sem back-end próprio:
 
-- **Visitantes** só leem a lista de presentes, pela **API REST** do Realtime Database (`fetch`, sem conexão aberta e sem baixar o SDK do Firebase). O plano gratuito limita o banco a 100 conexões simultâneas; por isso não há WebSocket por visitante. A lista atualiza ao abrir a página e ao voltar para a aba (cache de 30 s).
+- **Visitantes** leem a lista de presentes pela **API REST** do Realtime Database (`fetch` para o primeiro carregamento e *streaming* por Server-Sent Events para o tempo real; sem baixar o SDK do Firebase). O plano gratuito limita o banco a 100 conexões simultâneas, por isso o tempo real tem travas (veja "Tempo real" abaixo).
 - **O casal** entra em `/admin` com e-mail e senha (Firebase Auth). O SDK do Firebase é carregado **só nesse trecho** (chunks separados; confira com `yarn build`). As chamadas de escrita levam o token do login na REST.
-- **Quem manda é o banco**, não a interface: as regras (`database.rules.json`) só deixam escrever quem consta em `/chaCasaNova/admins/<uid>`.
+- **Quem manda é o banco**, não a interface: as regras (`database.rules.json`) só deixam escrever quem consta em `/new_home_lp/admins/<uid>`.
 
-**Dados** (tudo sob o prefixo `/chaCasaNova`, para conviver com outros apps no mesmo banco):
+**Dados** (tudo sob o prefixo `/new_home_lp`, para conviver com outros apps no mesmo banco):
 
 ```
-/chaCasaNova/gifts/<id>     leitura pública · escrita só de administrador
+/new_home_lp/gifts/<id>     leitura pública · escrita só de administrador
     name (1–120) · price (0–1.000.000) · url (http/https) · image? (http/https) · order · reserved? · createdAt · updatedAt
-/chaCasaNova/admins/<uid>   true · cada conta lê só o próprio registro · ninguém escreve pelo navegador
-/chaCasaNova/reservations   negado (a reserva real é a próxima rodada)
+/new_home_lp/admins/<uid>   true · cada conta lê só o próprio registro · ninguém escreve pelo navegador
+/new_home_lp/reservations/<id do presente>   só administrador lê · visitante cria uma vez (presente existente e livre)
+    name (1–120) · whatsapp (10–11 dígitos) · email? · message? (≤ 500) · anonymous? · createdAt
 ```
 
 `createdAt` e `updatedAt` são gravados pelo **relógio do servidor** (`{".sv": "timestamp"}`) e as regras recusam valores forjados, campos desconhecidos, preço negativo e links que não sejam http(s). `yarn test:rules` cobre isso com 26 casos (anônimo, conta comum, administrador, dados inválidos).
@@ -95,10 +97,12 @@ O sandbox não toca no projeto real em nenhum momento (`sandbox-reset.mjs` só s
 O plano gratuito não faz backup automático do Realtime Database. Antes de mexer no banco real:
 
 ```bash
-yarn firebase:backup                                          # salva backups/chaCasaNova-<data e hora>.json (só lê o banco)
+yarn firebase:backup                                          # salva backups/new_home_lp-<data e hora>.json (só lê o banco)
 yarn firebase:backup --restore backups/<arquivo>.json         # simulação: mostra o que voltaria a existir, sumiria ou mudaria
 yarn firebase:backup --restore backups/<arquivo>.json --apply # troca TODOS os presentes pelos do arquivo
 ```
+
+**Mudança de prefixo (`/chaCasaNova` → `/new_home_lp`):** o banco real ainda pode ter os dados no prefixo antigo. Ordem segura: (1) `yarn firebase:migrate-root` (simulação) e `--apply` (copia e confere; o antigo fica intacto); (2) `yarn rules:deploy` (as regras novas só liberam o prefixo novo); (3) teste o app (`yarn start`); (4) `yarn firebase:migrate-root --remove-old --apply` apaga o antigo. Faça `yarn firebase:backup` antes.
 
 A restauração mexe só nos presentes (a lista de administradores nunca é restaurada por aqui; use `firebase:set-admin`) e recusa arquivos fora do formato do app. A pasta `backups/` fica fora do git.
 
@@ -140,13 +144,27 @@ Se a chave do Admin SDK chegou a ser compartilhada ou versionada em algum lugar,
 Observações:
 
 - Enquanto não houver fotos, a página mostra os placeholders do design (gradientes no hero — variações do mesmo tom, para a troca de slides ser visível —, caixas azuladas nas demais). A dica "Foto 1 de 3 — substitua pelas fotos do casal" **some sozinha** quando houver fotos em `src/assets/images/hero/` (jpg, png, webp ou avif).
-- O **título do hero** mostra os nomes em duas linhas ("Luarnderson" / "& Paty"): a primeira linha tem a mesma largura do "Ana & Lucas" do design, então o bloco ocupa o mesmo espaço e o tamanho acompanha a tela. Com a prefers-reduced-motion ativa no sistema, o slideshow não avança sozinho (de propósito).
+- O **título do hero** mostra os nomes em duas linhas ("Luanderson" / "& Paty"): a primeira linha tem a mesma largura do "Ana & Lucas" do design, então o bloco ocupa o mesmo espaço e o tamanho acompanha a tela. Com a prefers-reduced-motion ativa no sistema, o slideshow não avança sozinho (de propósito).
 - O telefone, o e-mail e a chave Pix são os valores fictícios do design. O mesmo vale para os links dos presentes de exemplo (`https://example.com/link-do-presente`).
 - A foto de cada presente é um **link** de imagem (`https://...`); se o link não carregar, aparece o placeholder do design. Enviar arquivos exigiria o Firebase Storage (plano Blaze).
 
-## ⚠️ Reserva de presentes ainda não grava nada
+## Tempo real
 
-A lista de presentes é real, mas a **reserva continua simulada**: `src/framework/rest/reservations.ts` (`reserveGift`) só espera 500 ms e devolve um id. O formulário valida e mostra a confirmação, porém nada é salvo nem enviado ao casal, o presente não fica marcado como reservado e a mensagem "Enviamos a confirmação para o seu WhatsApp" ainda não é verdadeira. O próximo passo é gravar em `/chaCasaNova/reservations` (regras próprias: convidado só cria, uma vez, em presente existente e não reservado) e marcar `reserved` no presente — a interface já mostra o selo "Reservado" e desabilita o botão quando `reserved` for `true`.
+A lista de presentes (site e painel) e as reservas (painel) acompanham o banco ao vivo: o que o casal muda no `/admin`, ou o que um convidado reserva, aparece nas outras telas abertas **sem recarregar**. O primeiro carregamento é um `fetch` comum; depois o banco empurra cada mudança pela conexão de *streaming* da REST (`framework/rest/client/stream.ts`) e `framework/rest/realtime.ts` grava os dados novos no cache do React Query, então as telas não mudam: continuam lendo do mesmo `useQuery`.
+
+Cada conexão aberta conta nas **100 simultâneas** do plano gratuito, então ela só existe para quem está usando a página (`hooks/useActivity.ts`): é solta quando a aba fica escondida ou sem mexer por 10 minutos e volta no primeiro movimento (já trazendo o que mudou nesse meio-tempo). O site abre 1 conexão por aba e o painel 2 (presentes e reservas). Se o streaming cair, ele tenta de novo a cada 5 s e, enquanto isso, a lista é buscada de novo a cada 15 s. O modal de reserva também enxerga a lista ao vivo: se outra pessoa reservar o presente com o modal aberto, ele avisa e desabilita o botão.
+
+## Reserva de presentes
+
+A reserva é real e não precisa de back-end próprio nem de login do convidado:
+
+1. **Duas gravações, em ordem** (`framework/rest/client/reservations-client.ts`): primeiro `PUT /new_home_lp/reservations/<id do presente>` (a "trava": as regras só aceitam se o presente existe, não está reservado e ainda não há reserva; **o primeiro a gravar leva**) e depois `PUT /new_home_lp/gifts/<id>/reserved = true`, que deixa o cartão indisponível na lista. Quem perde a disputa vê "acabou de ser reservado por outra pessoa" e a lista é atualizada.
+2. **Privacidade:** só administradores leem `/reservations` (nome, WhatsApp, e-mail e recado são dados pessoais). Visitantes não leem, não alteram e não apagam reservas; só o painel libera.
+3. **Quem reservou não digita tudo de novo:** depois de reservar, nome, WhatsApp, e-mail e a opção "não divulgar o nome" ficam guardados **neste aparelho** (`localStorage`, `utils/guestProfile.ts`; o recado, não). Na próxima reserva o formulário já vem preenchido, com "Não é você? Limpar dados" e a caixa "Lembrar meus dados" para desligar.
+4. **Painel (`/admin`):** cada linha mostra "Reservado por …"; "Ver reserva" abre nome, WhatsApp (com link), e-mail, recado e data; "Liberar presente" apaga a reserva e o presente volta a ficar disponível. Excluir um presente apaga a reserva dele junto.
+5. **Paginação:** a landing mostra 8 presentes por página e o painel 10 (`constants/gifts.ts`); a busca do painel volta à página 1.
+
+Limites conhecidos: qualquer visitante pode reservar (não há login), então alguém mal-intencionado poderia "reservar" vários presentes; o painel mostra e libera. Se virar problema, o próximo passo é o App Check (reCAPTCHA). Se a internet cair entre as duas gravações, a reserva fica salva mesmo sem a marcação no presente: o painel já enxerga a reserva e a próxima tentativa de reservar o mesmo presente conserta a marcação.
 
 ## Animações
 
@@ -193,7 +211,7 @@ Verificação feita contra o design (antes de trocar os nomes e de o hero ocupar
 | `src/layout`             | Layouts de rota (`Simple` para a landing, `Admin` para a área do casal)                       |
 | `src/routes`             | `createBrowserRouter` com páginas `lazy` + `Loadable`; `AdminRoutes.tsx` separa a área do casal |
 | `src/themes`             | Tema MUI: tokens do Figma (`theme/default.ts`), paleta, tipografia e `overrides/*`            |
-| `src/framework/rest`     | Acesso a dados: cliente do Realtime Database, hooks do React Query, login e a reserva simulada |
+| `src/framework/rest`     | Acesso a dados: cliente do Realtime Database, hooks do React Query, login e as reservas |
 | `src/contexts`, `src/utils/route-guard` | Login (`AuthProvider`) e barreiras de rota (`AdminGuard`, `GuestGuard`)        |
 | `src/constants`, `src/types`, `src/utils`, `src/hooks`, `src/config.ts` | Dados, tipos, utilitários e hooks               |
 | `src/assets/icons`       | Ícones exportados do Figma como componentes (`currentColor`) e os do painel                   |
@@ -210,7 +228,7 @@ Convenções: imports absolutos a partir de `src` (`import config from 'config'`
 
 - **Sem back-end próprio:** o `framework/rest` fala com o Firebase Realtime Database pela REST (`fetch`, não axios); `crudFactory`, `Client`, `query-keys` e os hooks por recurso seguem o mesmo molde. Autenticação é o Firebase Auth (e-mail/senha), carregado sob demanda, e a permissão vem da lista `/admins` conferida pelas regras do banco.
 - **`useConfirm` sem jotai:** mesma forma de uso (`await confirm({ ... })`), implementada com um contexto leve (`components/modal/ConfirmProvider.tsx`).
-- **Removido por não se aplicar a esta landing:** CASL, jotai, customizador de tema, RTL, layouts de dashboard, métricas, tempo real (`RealtimeBridge`).
+- **Removido por não se aplicar a esta landing:** CASL, jotai, customizador de tema, RTL, layouts de dashboard, métricas e o `RealtimeBridge` (o tempo real daqui é próprio, em `framework/rest/realtime.ts`).
 - **Sem `ConfigProvider`/localStorage:** `config.ts` é estático.
 - **Sem `vite-tsconfig-paths`:** o Vite 8 resolve `paths` do tsconfig nativamente (`resolve.tsconfigPaths`).
 - **React 19 idiomático:** `Locales` usa `use()` + `Suspense`, o slideshow usa `useEffectEvent`, `StrictMode` ligado.

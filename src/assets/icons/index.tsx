@@ -1,9 +1,6 @@
 import { SVGProps } from 'react';
 
-// ícones de traço exportados do Figma (arquivo kZXVLomBUH1YbLtjfu9eJi); a cor vem de `currentColor` e a espessura escala com o tamanho
-
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'width' | 'height'> {
-  /** lado do ícone em px (padrão: tamanho original do design) */
   size?: number;
 }
 
@@ -30,8 +27,6 @@ function createIcon(viewBoxSize: number, strokeWidth: number, paths: string[]) {
     );
   };
 }
-
-// ==============================|| ASSETS - ICONS ||============================== //
 
 export const ArrowLeftIcon = createIcon(20, 1.25, ['M10 4.16666L4.16666 9.99999L10 15.8333M4.16666 9.99999H15.8333']);
 
@@ -81,7 +76,6 @@ export const PinIcon = createIcon(32, 2, [
 
 export const PlusIcon = createIcon(22, 1.375, ['M11.0002 4.58334V11M11.0002 11V17.4167M11.0002 11H4.5835M11.0002 11H17.4168']);
 
-// ícones da área do casal (traço de 24px, estilo Feather): não vêm do design da landing
 export const EditIcon = createIcon(24, 1.75, ['M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z']);
 
 export const ExternalLinkIcon = createIcon(24, 1.75, [

@@ -1,26 +1,19 @@
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Photo from 'components/@extended/Photo';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 
-// types
 import { Gift } from 'types/gifts';
 
 interface GiftSummaryProps {
   gift: Gift;
-  /** painel lateral (desktop) ou linha compacta (mobile) */
   variant: 'panel' | 'row';
 }
-
-// ==============================|| GIFTS - SUMMARY OF THE CHOSEN GIFT ||============================== //
 
 export default function GiftSummary({ gift, variant }: GiftSummaryProps) {
   const intl = useIntl();

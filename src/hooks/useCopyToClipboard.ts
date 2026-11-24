@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// ===========================|| HOOKS - COPY TO CLIPBOARD ||=========================== //
-
 export default function useCopyToClipboard(resetAfterMs = 2500) {
   const [copied, setCopied] = useState(false);
   const timeout = useRef<number | undefined>(undefined);

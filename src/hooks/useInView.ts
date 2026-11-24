@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 
 interface InViewState {
   visible: boolean;
-  /** posição do elemento entre os do mesmo grupo que ficaram visíveis juntos (0, 1, 2...) */
   order: number;
 }
 
@@ -21,7 +20,6 @@ const visualOrder = (a: Element, b: Element) => {
   return Math.abs(ra.top - rb.top) > 8 ? ra.top - rb.top : ra.left - rb.left;
 };
 
-// dispara os elementos informados: cada grupo recebe a ordem visual (cima->baixo, esquerda->direita) para o escalonamento
 function reveal(elements: Element[]) {
   const counters = new Map<string | undefined, number>();
   [...elements].sort(visualOrder).forEach((element) => {
@@ -35,12 +33,10 @@ function reveal(elements: Element[]) {
   });
 }
 
-// no fim da página nada mais rola: revela o que ainda estiver escondido (ex.: créditos colados no rodapé)
 function revealRemainingAtBottom() {
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) reveal([...targets.keys()]);
 }
 
-// um único IntersectionObserver para a página inteira
 function getObserver() {
   observer ??= new IntersectionObserver(
     (entries) =>
@@ -50,7 +46,6 @@ function getObserver() {
           .map((entry) => entry.target)
           .filter((element) => targets.has(element))
       ),
-    // dispara quando o elemento já entrou cerca de 10% na tela, para a animação ser vista
     { rootMargin: '0px 0px -10% 0px' }
   );
 
@@ -62,9 +57,6 @@ function getObserver() {
   return observer;
 }
 
-// =============================|| HOOKS - IN VIEW (UMA VEZ) ||============================= //
-
-/** informa quando o elemento aparece na tela pela primeira vez; `group` agrupa elementos que devem ser escalonados entre si */
 export default function useInView<T extends Element = HTMLElement>(group?: string) {
   const [state, setState] = useState<InViewState>({ visible: false, order: 0 });
 

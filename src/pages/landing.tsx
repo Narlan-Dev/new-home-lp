@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 
-// material-ui
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 
-// project-imports
+import Loader from 'components/Loader';
 import Header from 'components/pages/Header';
+import { HERO_PANEL_STEP, HERO_PANELS, HERO_SLIDES } from 'constants/hero';
+import useImagesReady from 'hooks/useImagesReady';
 import About from 'sections/landing/About';
 import Contact from 'sections/landing/Contact';
 import EventInfo from 'sections/landing/EventInfo';
@@ -15,12 +18,19 @@ import Hero from 'sections/landing/Hero';
 import Schedule from 'sections/landing/Schedule';
 import { scrollToSection } from 'utils/scroll';
 
-// ==============================|| LANDING PAGE ||============================== //
+const firstHeroImages = (panels: number) =>
+  Array.from({ length: panels }, (_, panel) => HERO_SLIDES[(panel * HERO_PANEL_STEP) % HERO_SLIDES.length]?.image).filter(
+    (image): image is string => Boolean(image)
+  );
+
+const pausedAnimations = { '& *, & *::before, & *::after': { animationPlayState: 'paused !important' } };
 
 export default function Landing() {
   const { hash } = useLocation();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
+  const ready = useImagesReady(firstHeroImages(isDesktop ? HERO_PANELS : 1));
 
-  // abre direto na seção quando a URL já traz a âncora (ex.: /#presentes)
   useEffect(() => {
     if (!hash) return;
     const timeout = setTimeout(() => scrollToSection(hash.replace('#', '')), 100);
@@ -28,7 +38,8 @@ export default function Landing() {
   }, [hash]);
 
   return (
-    <Box sx={{ position: 'relative' }}>
+    <Box sx={[{ position: 'relative' }, !ready && pausedAnimations]}>
+      <Loader visible={!ready} />
       <Header />
       <Box component="main">
         <Hero />

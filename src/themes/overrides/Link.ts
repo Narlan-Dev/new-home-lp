@@ -1,7 +1,4 @@
-// material-ui
 import { Theme } from '@mui/material/styles';
-
-// ==============================|| OVERRIDES - LINK ||============================== //
 
 export default function Link(theme: Theme) {
   return {

@@ -1,16 +1,12 @@
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { ROUTES } from 'constants/routes';
-
-// ==============================|| ERROR 404 ||============================== //
 
 export default function Error404() {
   return (

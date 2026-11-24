@@ -19,7 +19,6 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [react()],
     resolve: {
-      // imports absolutos a partir de `src` (ex.: `import config from 'config'`), definidos em `paths` no tsconfig.json
       tsconfigPaths: true
     },
     build: {
@@ -38,7 +37,6 @@ export default defineConfig(({ mode }) => {
             if (/\.(woff2?|eot|ttf|otf)$/.test(name)) return `fonts/[name]-[hash].${ext}`;
             return `assets/[name]-[hash].${ext}`;
           },
-          // remove console/debugger apenas no build de produção
           ...(mode === 'production' && { minify: { compress: { dropConsole: true, dropDebugger: true } } })
         }
       }

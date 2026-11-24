@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 
-// material-ui
 import Button, { ButtonProps } from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -9,7 +8,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 
 export interface ConfirmDialogProps {
@@ -23,14 +21,11 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   open?: boolean;
   onClose?: () => void;
-  /** chamado ao terminar a animação de saída (o provider então descarta o diálogo) */
   onExited?: () => void;
 }
 
 const TITLE_ID = 'confirm-dialog-title';
 const MESSAGE_ID = 'confirm-dialog-message';
-
-// ==============================|| MODAL - CONFIRM DIALOG ||============================== //
 
 export default function ConfirmDialog({
   title,
@@ -62,7 +57,6 @@ export default function ConfirmDialog({
           <DialogTitle
             id={TITLE_ID}
             variant="h4"
-            // o h4 define tamanho e altura de linha também em `md`; por isso o override informa os dois breakpoints
             sx={{ p: 0, textAlign: 'center', fontSize: { xs: '1.75rem', md: '1.75rem' }, lineHeight: { xs: 1.211, md: 1.211 } }}
           >
             {title}

@@ -1,5 +1,3 @@
-// Utilitários dos scripts de administração do banco (Admin SDK).
-// Rodam só na sua máquina: a chave do Admin SDK ignora as regras de segurança e NUNCA pode ir para o navegador nem para o repositório.
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -8,8 +6,7 @@ import { cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getDatabase } from 'firebase-admin/database';
 
-// todos os dados do app ficam sob este prefixo (ver database.rules.json)
-export const ROOT = 'chaCasaNova';
+export const ROOT = 'new_home_lp';
 
 const EMULATOR = {
   projectId: 'demo-cha-casa-nova',
@@ -24,7 +21,6 @@ export function fail(message) {
   process.exit(1);
 }
 
-/** opções comuns a todos os scripts; `extra` acrescenta as de cada um */
 export function readArgs(extra = {}) {
   try {
     return parseArgs({
@@ -45,13 +41,10 @@ export function readArgs(extra = {}) {
 function databaseUrlFromEnv() {
   try {
     process.loadEnvFile('.env');
-  } catch {
-    // sem .env: vale só o que veio por argumento ou variável de ambiente
-  }
+  } catch {}
   return process.env.VITE_APP_FIREBASE_DATABASE_URL;
 }
 
-/** conecta ao emulador (--emulator) ou ao projeto real, com a chave do Admin SDK (nunca é impressa) */
 export function connect(values) {
   if (values.emulator) {
     process.env.FIREBASE_DATABASE_EMULATOR_HOST = EMULATOR.databaseHost;
@@ -66,7 +59,8 @@ export function connect(values) {
   const key = JSON.parse(readFileSync(credentialsPath, 'utf8'));
   const databaseURL = values['database-url'] ?? databaseUrlFromEnv();
   if (!databaseURL) fail('informe a URL do banco com --database-url ou defina VITE_APP_FIREBASE_DATABASE_URL no .env');
-  if (!databaseURL.includes(key.project_id)) fail(`a chave é do projeto "${key.project_id}", mas a URL do banco (${databaseURL}) parece ser de outro`);
+  if (!databaseURL.includes(key.project_id))
+    fail(`a chave é do projeto "${key.project_id}", mas a URL do banco (${databaseURL}) parece ser de outro`);
 
   const app = initializeApp({ credential: cert(key), databaseURL });
   return { db: getDatabase(app), auth: getAuth(app), target: `PRODUÇÃO (${key.project_id})` };

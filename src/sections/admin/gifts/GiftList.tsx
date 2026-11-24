@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
@@ -9,31 +8,56 @@ import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import ErrorState from 'components/ErrorState';
+import Pagination from 'components/Pagination';
 import { useConfirm } from 'components/modal/useConfirm';
+import { ADMIN_GIFTS_PAGE_SIZE } from 'constants/gifts';
 import { ROUTES } from 'constants/routes';
 import { useDeleteGiftMutation, useGifts } from 'framework/rest/gifts';
+import { useRealtimeGifts, useRealtimeReservations } from 'framework/rest/realtime';
+import { useReservations } from 'framework/rest/reservations';
+import { pageCountOf, paginate } from 'utils/gifts';
 import GiftRow from './GiftRow';
+import GiftDetailsDialog from './GiftDetailsDialog';
 
-// types
 import { Gift } from 'types/gifts';
 
-// assets
 import { PlusIcon, SearchIcon } from 'assets/icons';
-
-// ==============================|| ADMIN - GIFT LIST ||============================== //
 
 export default function GiftList() {
   const intl = useIntl();
   const confirm = useConfirm();
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [detailsGift, setDetailsGift] = useState<Gift | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { gifts, isLoading, error, isFetching, refetch } = useGifts({ search });
+  const { reservations, error: reservationsError } = useReservations();
+  useRealtimeGifts();
+  useRealtimeReservations();
   const deleteGift = useDeleteGiftMutation();
+
+  const isReserved = (gift: Gift) => gift.reserved === true || gift.id in reservations;
+  const reservedCount = gifts.filter(isReserved).length;
+  const { page: currentPage, items: visibleGifts } = paginate(gifts, page, ADMIN_GIFTS_PAGE_SIZE);
+  const pageCount = pageCountOf(gifts.length, ADMIN_GIFTS_PAGE_SIZE);
+  const from = (currentPage - 1) * ADMIN_GIFTS_PAGE_SIZE + 1;
+  const to = from + visibleGifts.length - 1;
+
+  const liveDetailsGift = detailsGift ? (gifts.find((gift) => gift.id === detailsGift.id) ?? detailsGift) : null;
+
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setPage(1);
+  };
+
+  const handleOpenDetails = (gift: Gift) => {
+    setDetailsGift(gift);
+    setDetailsOpen(true);
+  };
 
   const deletingId = deleteGift.isPending ? deleteGift.variables.id : undefined;
   const hasSearch = search.trim() !== '';
@@ -96,11 +120,37 @@ export default function GiftList() {
     );
   } else {
     content = (
-      <Stack component="ul" sx={{ gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
-        {gifts.map((gift) => (
-          <GiftRow key={gift.id} gift={gift} disabled={deletingId === gift.id} onDelete={handleDelete} />
-        ))}
-      </Stack>
+      <>
+        <Stack component="ul" sx={{ gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
+          {visibleGifts.map((gift) => (
+            <GiftRow
+              key={gift.id}
+              gift={gift}
+              reservation={reservations[gift.id]}
+              reserved={isReserved(gift)}
+              disabled={deletingId === gift.id}
+              onDelete={handleDelete}
+              onOpen={handleOpenDetails}
+            />
+          ))}
+        </Stack>
+
+        {pageCount > 1 && (
+          <Stack sx={{ alignItems: 'center', gap: 1.5, pt: 1 }}>
+            <Pagination
+              page={currentPage}
+              pageCount={pageCount}
+              onChange={(nextPage) => {
+                setPage(nextPage);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+            <Typography variant="body2" sx={{ color: 'text.secondary' }} aria-live="polite">
+              <SafeFormattedMessage id="admin.gifts.pageInfo" values={{ from, to, total: gifts.length }} />
+            </Typography>
+          </Stack>
+        )}
+      </>
     );
   }
 
@@ -121,6 +171,8 @@ export default function GiftList() {
           {!isLoading && !error && (
             <Typography sx={{ color: 'text.secondary' }} aria-live="polite">
               <SafeFormattedMessage id="admin.gifts.count" values={{ count: gifts.length }} />
+              {' · '}
+              <SafeFormattedMessage id="admin.gifts.count.reserved" values={{ count: reservedCount }} />
             </Typography>
           )}
         </Stack>
@@ -130,7 +182,7 @@ export default function GiftList() {
       <OutlinedInput
         fullWidth
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => handleSearch(event.target.value)}
         placeholder={intl.formatMessage({ id: 'admin.gifts.search.placeholder' })}
         startAdornment={
           <InputAdornment position="start" sx={{ color: 'text.secondary' }}>
@@ -141,7 +193,24 @@ export default function GiftList() {
         sx={{ maxWidth: { sm: 400 }, bgcolor: 'background.paper' }}
       />
 
+      {reservationsError && (
+        <Typography variant="body2" role="alert" sx={{ color: 'error.main' }}>
+          <SafeFormattedMessage id="admin.reservations.error" />
+        </Typography>
+      )}
+
       {content}
+
+      <GiftDetailsDialog
+        key={detailsGift?.id ?? 'none'}
+        gift={liveDetailsGift}
+        reservation={liveDetailsGift ? reservations[liveDetailsGift.id] : undefined}
+        reserved={liveDetailsGift ? isReserved(liveDetailsGift) : false}
+        onDelete={handleDelete}
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        onExited={() => setDetailsGift(null)}
+      />
     </Stack>
   );
 }

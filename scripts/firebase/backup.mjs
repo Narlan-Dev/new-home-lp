@@ -1,12 +1,3 @@
-// Cópia de segurança dos dados do app (/chaCasaNova) em um arquivo local, e restauração dos PRESENTES a partir dele.
-// O plano gratuito do Firebase não faz backup automático do Realtime Database: use isto antes de testar no banco real.
-//
-// uso:  node scripts/firebase/backup.mjs                               salva em backups/chaCasaNova-<data e hora>.json
-//       node scripts/firebase/backup.mjs --restore <arquivo>           simulação: mostra o que mudaria nos presentes
-//       node scripts/firebase/backup.mjs --restore <arquivo> --apply   substitui TODOS os presentes pelos do arquivo
-//       acrescente --emulator para usar os emuladores locais
-//
-// A restauração mexe só em /chaCasaNova/gifts; a lista de administradores nunca é restaurada por aqui (use set-admin).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -20,25 +11,28 @@ const connection = connect(values);
 const count = (node) => Object.keys(node ?? {}).length;
 
 if (!values.restore) {
-  // ---- cópia de segurança (só lê o banco; grava apenas o arquivo local)
   console.log(`Alvo: ${connection.target}`);
   const data = (await connection.db.ref(ROOT).get()).val() ?? {};
 
   const exportedAt = new Date().toISOString();
-  const file = path.resolve('backups', `chaCasaNova-${exportedAt.replace(/[:.]/g, '-')}.json`);
+  const file = path.resolve('backups', `new_home_lp-${exportedAt.replace(/[:.]/g, '-')}.json`);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify({ exportedAt, target: connection.target, data }, null, 2));
 
   console.log(`Presentes: ${count(data.gifts)} · administradores: ${count(data.admins)}`);
   console.log(`Salvo em ${path.relative(process.cwd(), file)}`);
 } else {
-  // ---- restauração dos presentes
   const backup = JSON.parse(readFileSync(path.resolve(values.restore), 'utf8'));
   const saved = backup?.data?.gifts ?? {};
 
-  // o Admin SDK ignora as regras do banco: confere o formato aqui para nunca gravar lixo
   const invalid = Object.entries(saved)
-    .filter(([id, gift]) => !GIFT_KEY.test(id) || typeof gift?.name !== 'string' || typeof gift?.url !== 'string' || NUMBER_FIELDS.some((field) => typeof gift[field] !== 'number'))
+    .filter(
+      ([id, gift]) =>
+        !GIFT_KEY.test(id) ||
+        typeof gift?.name !== 'string' ||
+        typeof gift?.url !== 'string' ||
+        NUMBER_FIELDS.some((field) => typeof gift[field] !== 'number')
+    )
     .map(([id]) => id);
   if (invalid.length) fail(`o arquivo tem presentes fora do formato do app (${invalid.join(', ')}); nada foi alterado`);
 

@@ -1,9 +1,3 @@
-// Cadastra os 8 presentes de exemplo do protótipo da landing no banco.
-// Só cria os que ainda não existem: nunca sobrescreve o que você editou no painel.
-//
-// uso:  node scripts/firebase/seed-gifts.mjs            (simulação)
-//       node scripts/firebase/seed-gifts.mjs --apply    (grava)
-//       acrescente --emulator para usar os emuladores locais (yarn emulators)
 import { ServerValue } from 'firebase-admin/database';
 import { giftRecord, SEED_GIFTS } from './gifts-seed.mjs';
 import { connect, printBanner, readArgs, ROOT } from './lib.mjs';

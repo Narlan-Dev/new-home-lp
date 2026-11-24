@@ -1,20 +1,15 @@
-// material-ui
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Reveal from 'components/Reveal';
 import Section from 'components/Section';
 import Photo from 'components/@extended/Photo';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { ABOUT_PHOTO, COUPLE } from 'constants/event';
 import { SECTION_IDS } from 'constants/routes';
-
-// ==============================|| LANDING - ABOUT PAGE ||============================== //
 
 export default function About() {
   const intl = useIntl();
@@ -25,15 +20,12 @@ export default function About() {
       <Box
         sx={{
           display: 'grid',
-          // 520:584 reproduz o desktop do design (foto + texto) e escala proporcionalmente abaixo de 1200px
           gridTemplateColumns: { xs: '1fr', md: '520fr 584fr' },
           columnGap: { md: 6, lg: 12 },
           rowGap: '36px',
           alignItems: 'center'
         }}
       >
-        {/* foto em arco (raio horizontal de 50% e vertical de metade da largura, mantendo o círculo na proporção do design)
-            que sobe revelando-se como uma cortina */}
         <Reveal
           variant="curtain"
           duration={1200}
@@ -47,6 +39,7 @@ export default function About() {
         >
           <Photo
             src={ABOUT_PHOTO}
+            eager
             alt={photoAlt}
             iconSize={{ xs: 40, md: 48 }}
             caption={

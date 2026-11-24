@@ -1,9 +1,5 @@
-// project-imports
 import { FIREBASE_API } from 'config';
 
-// ==============================|| HTTP CLIENT - REALTIME DATABASE (REST) ||============================== //
-
-/** `permission-denied` cobre também dados recusados pela validação das regras (o banco responde igual) */
 export type ApiErrorCode = 'permission-denied' | 'not-found' | 'network' | 'config' | 'unknown';
 
 export class ApiError extends Error {
@@ -22,16 +18,14 @@ type TokenProvider = () => Promise<string | null>;
 
 let tokenProvider: TokenProvider | null = null;
 
-/** registrado pelo módulo de login (carregado sob demanda); sem ele as chamadas seguem sem usuário */
 export function setAuthTokenProvider(provider: TokenProvider | null) {
   tokenProvider = provider;
 }
 
 interface RequestOptions {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
-  /** `print=silent`: o banco não devolve o corpo (204), poupando tráfego quando só importa o resultado */
   silent?: boolean;
 }
 
@@ -44,7 +38,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     const data: unknown = await response.json();
     if (typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string') detail = data.error;
   } catch {
-    // corpo vazio ou que não é JSON
+    detail = undefined;
   }
 
   const code: ApiErrorCode =
@@ -52,11 +46,10 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(code, detail ?? `HTTP ${response.status}`, response.status);
 }
 
-async function request<T>({ method, path, body, silent }: RequestOptions): Promise<T> {
+async function buildUrl(path: string, silent = false): Promise<URL> {
   const databaseURL = FIREBASE_API.databaseURL;
   if (!databaseURL) throw new ApiError('config', 'VITE_APP_FIREBASE_DATABASE_URL não está configurada');
 
-  // a URL do banco pode trazer parâmetros próprios (no emulador: ?ns=<banco>), por isso o caminho é montado com URL
   const url = new URL(databaseURL);
   url.pathname = `${url.pathname.replace(/\/+$/, '')}${path}.json`;
   if (silent) url.searchParams.set('print', 'silent');
@@ -69,6 +62,11 @@ async function request<T>({ method, path, body, silent }: RequestOptions): Promi
       ? new ApiError('network', 'Sem conexão para renovar o login')
       : new ApiError('permission-denied', 'Não foi possível renovar o login');
   }
+  return url;
+}
+
+async function request<T>({ method, path, body, silent }: RequestOptions): Promise<T> {
+  const url = await buildUrl(path, silent);
 
   let response: Response;
   try {
@@ -88,13 +86,20 @@ async function request<T>({ method, path, body, silent }: RequestOptions): Promi
 }
 
 export class HttpClient {
+  static async streamUrl(path: string) {
+    return (await buildUrl(path)).toString();
+  }
+
   static get<T>(path: string) {
     return request<T>({ method: 'GET', path });
   }
 
-  /** o banco devolve `{ name: <chave gerada> }` */
   static post<T>(path: string, data: unknown) {
     return request<T>({ method: 'POST', path, body: data });
+  }
+
+  static put(path: string, data: unknown) {
+    return request<void>({ method: 'PUT', path, body: data, silent: true });
   }
 
   static patch(path: string, data: unknown) {

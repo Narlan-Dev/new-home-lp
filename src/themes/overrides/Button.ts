@@ -1,10 +1,5 @@
-// material-ui
 import { alpha, Theme } from '@mui/material/styles';
 
-// ==============================|| OVERRIDES - BUTTON ||============================== //
-
-// botão "pílula" do design em 4 estilos:
-// Escuro = contained/primary · Claro = contained/light · Contorno escuro = outlined/primary · Contorno claro = outlined/light
 export default function Button(theme: Theme) {
   const { palette } = theme.vars;
   const focusRing = { outline: `2px solid ${palette.secondary.main}`, outlineOffset: 2 };
@@ -20,19 +15,16 @@ export default function Button(theme: Theme) {
           padding: '16px 32px',
           gap: 8,
           boxShadow: 'none',
-          // como no design, o rótulo nunca quebra: em botões estreitos ele transborda o padding, centralizado
           whiteSpace: 'nowrap',
           '&:focus-visible': focusRing
         },
-        // botões dentro dos cards de presente (altura 44/46 no design); o texto segue em 15px como nos demais
         sizeSmall: { padding: '12px 32px', fontSize: theme.typography.button.fontSize },
-        // o contorno é de 1px e conta no tamanho do botão (54px de altura no design)
         outlined: { borderWidth: 1, '&:hover': { borderWidth: 1 } }
       },
       variants: [
         {
           props: { variant: 'contained', color: 'primary' },
-          style: { '&:hover': { backgroundColor: palette.primary.light } }
+          style: { '&:hover': { backgroundColor: palette.primary.dark } }
         },
         {
           props: { variant: 'contained', color: 'light' },

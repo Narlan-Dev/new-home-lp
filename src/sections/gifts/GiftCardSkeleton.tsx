@@ -1,14 +1,9 @@
-// material-ui
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 
-// project-imports
 import { giftCardSx } from './GiftCard';
 
-// ==============================|| GIFTS - CARD SKELETON ||============================== //
-
-// ocupa o lugar do cartão enquanto a lista de presentes chega do banco
 export default function GiftCardSkeleton() {
   return (
     <Box aria-hidden="true" sx={giftCardSx}>

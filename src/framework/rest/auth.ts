@@ -1,17 +1,13 @@
 import { useCallback } from 'react';
 
-// third-party
 import { useMutation } from '@tanstack/react-query';
 
-// project-imports
 import client from './client';
 import { getFirebaseAuth } from './client/firebase';
 import { ApiError } from './client/http-client';
 
-// types
 import { LoginInput } from 'types/auth';
 
-/** a conta existe no projeto, mas não está em /chaCasaNova/admins */
 export class NotAdminError extends Error {
   constructor() {
     super('Conta sem acesso de administrador');
@@ -19,7 +15,6 @@ export class NotAdminError extends Error {
   }
 }
 
-// o Firebase não diferencia "e-mail inexistente" de "senha errada" nas versões novas; a tela também não revela qual foi
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   'auth/invalid-credential': 'admin.login.error.invalidCredentials',
   'auth/invalid-email': 'admin.login.error.invalidCredentials',
@@ -30,7 +25,6 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'error.network'
 };
 
-/** id da mensagem (em utils/locales) que explica ao usuário por que o login falhou */
 export function getLoginErrorMessageId(error: unknown): string {
   if (error instanceof NotAdminError) return 'admin.login.error.forbidden';
   if (error instanceof ApiError) return error.code === 'network' ? 'error.network' : 'admin.login.error.generic';
@@ -45,7 +39,6 @@ export const useLoginMutation = () =>
       const [auth, { signInWithEmailAndPassword, signOut }] = await Promise.all([getFirebaseAuth(), import('firebase/auth')]);
       const { user } = await signInWithEmailAndPassword(auth, email, password);
 
-      // o login vale para qualquer conta do projeto Firebase; quem manda aqui é a lista /admins
       let isAdmin = false;
       try {
         isAdmin = await client.admins.isAdmin(user.uid);
@@ -54,7 +47,6 @@ export const useLoginMutation = () =>
       }
       if (!isAdmin) throw new NotAdminError();
     },
-    // o formulário mostra o motivo ao lado dos campos, sem toast
     meta: { suppressErrorToast: true }
   });
 

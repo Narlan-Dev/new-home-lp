@@ -1,29 +1,21 @@
 import { ReactNode, useState } from 'react';
 
-// material-ui
 import { SxProps, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 
-// project-imports
 import { ImageIcon } from 'assets/icons';
 
 interface PhotoProps {
-  /** foto real; sem ela (ou se o link não carregar) aparece o placeholder do design: fundo azulado com o ícone de imagem */
   src?: string;
   alt: string;
-  /** tamanho do ícone do placeholder, em px (aceita valores por breakpoint) */
   iconSize?: number | { xs: number; md: number };
-  /** legenda exibida abaixo do ícone no placeholder */
   caption?: ReactNode;
-  /** chamado quando o link da foto não carrega */
+  eager?: boolean;
   onLoadError?: () => void;
   sx?: SxProps<Theme>;
 }
 
-// ==============================|| COMPONENT: PHOTO ||============================== //
-
-export default function Photo({ src, alt, iconSize = 40, caption, onLoadError, sx }: PhotoProps) {
-  // guarda o link que falhou: se ele for trocado por outro, a foto tenta carregar de novo
+export default function Photo({ src, alt, iconSize = 40, caption, eager = false, onLoadError, sx }: PhotoProps) {
   const [failedSrc, setFailedSrc] = useState<string>();
   const showImage = Boolean(src) && src !== failedSrc;
 
@@ -49,9 +41,9 @@ export default function Photo({ src, alt, iconSize = 40, caption, onLoadError, s
           component="img"
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'low' : undefined}
           decoding="async"
-          // os links são de lojas de terceiros: não revela o endereço do site e escapa de bloqueios de "hotlink"
           referrerPolicy="no-referrer"
           onError={() => {
             setFailedSrc(src);

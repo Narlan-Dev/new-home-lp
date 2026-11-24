@@ -1,15 +1,12 @@
 import { ComponentType, Fragment } from 'react';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Reveal from 'components/Reveal';
 import Section from 'components/Section';
 import SectionHeader from 'components/SectionHeader';
@@ -19,7 +16,6 @@ import { SECTION_IDS } from 'constants/routes';
 import { buildIcs, downloadTextFile } from 'utils/calendar';
 import { buildMapsUrl } from 'utils/links';
 
-// assets
 import { CalendarIcon, ClockIcon, IconProps, PinIcon } from 'assets/icons';
 
 const infoItems: { key: 'date' | 'time' | 'place'; Icon: ComponentType<IconProps> }[] = [
@@ -28,7 +24,6 @@ const infoItems: { key: 'date' | 'time' | 'place'; Icon: ComponentType<IconProps
   { key: 'place', Icon: PinIcon }
 ];
 
-// linha divisória que "se desenha": horizontal no mobile (entre os itens) e vertical entre as colunas no desktop
 function InfoDivider({ desktop = true }: { desktop?: boolean }) {
   return (
     <>
@@ -56,8 +51,6 @@ function InfoDivider({ desktop = true }: { desktop?: boolean }) {
   );
 }
 
-// ==============================|| LANDING - EVENT INFO PAGE ||============================== //
-
 export default function EventInfo() {
   const intl = useIntl();
 
@@ -80,7 +73,6 @@ export default function EventInfo() {
         description={<SafeFormattedMessage id="landing.event.description" />}
       />
 
-      {/* data, hora e local: 3 colunas separadas por linhas no desktop, lista empilhada no mobile */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, pt: { xs: 5, md: 8 } }}>
         {infoItems.map(({ key, Icon }, index) => (
           <Fragment key={key}>

@@ -1,6 +1,5 @@
 import { useContext } from 'react';
 
-// project-imports
 import { ConfirmContext } from './ConfirmProvider';
 
 export function useConfirm() {

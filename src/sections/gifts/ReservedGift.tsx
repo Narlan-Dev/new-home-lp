@@ -1,31 +1,23 @@
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Photo from 'components/@extended/Photo';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 
-// types
 import { Gift } from 'types/gifts';
 
-// assets
 import { CheckIcon } from 'assets/icons';
 
 interface ReservedGiftProps {
   gift: Gift;
   guestName: string;
-  /** id do título, usado como rótulo do diálogo */
   titleId: string;
   onClose: () => void;
 }
-
-// ==============================|| GIFTS - RESERVED CONFIRMATION ||============================== //
 
 export default function ReservedGift({ gift, guestName, titleId, onClose }: ReservedGiftProps) {
   const intl = useIntl();

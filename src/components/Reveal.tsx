@@ -1,31 +1,19 @@
 import { ElementType, HTMLAttributes, ReactNode } from 'react';
 
-// material-ui
 import { SxProps, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 
-// project-imports
 import useInView from 'hooks/useInView';
 import { EASE_OUT } from 'utils/animations';
 
-/**
- * Tipos de entrada:
- * - fade: só aparece · up: sobe aparecendo · left/right: entra deslizando pelo lado
- * - scale: cresce de leve · pop: "estoura" com leve overshoot (ícones e marcadores)
- * - draw-x / draw-y: a linha se desenha na horizontal / vertical · curtain: revela de baixo para cima (fotos)
- */
 export type RevealVariant = 'fade' | 'up' | 'left' | 'right' | 'scale' | 'pop' | 'draw-x' | 'draw-y' | 'curtain';
 
 interface RevealProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   children?: ReactNode;
   variant?: RevealVariant;
-  /** atraso em ms */
   delay?: number;
-  /** duração em ms */
   duration?: number;
-  /** deslocamento inicial (px) de `up`, `left` e `right` */
   distance?: number;
-  /** elementos do mesmo grupo que aparecem juntos entram em sequência (`stagger` ms entre cada um) */
   group?: string;
   stagger?: number;
   component?: ElementType;
@@ -70,12 +58,8 @@ const animatedProperties: Record<RevealVariant, string[]> = {
   curtain: ['clip-path']
 };
 
-// curva com leve overshoot para o `pop`
 const POP_EASE = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 
-// ==============================|| COMPONENT: REVEAL ||============================== //
-
-// anima a entrada do conteúdo quando ele aparece na tela (uma vez); sem animação para quem prefere menos movimento
 export default function Reveal({
   children,
   variant = 'up',

@@ -1,28 +1,20 @@
 import { ReactNode } from 'react';
 
-// material-ui
 import { SxProps, Theme } from '@mui/material/styles';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import Reveal from 'components/Reveal';
 
 interface SectionHeaderProps {
   eyebrow: ReactNode;
   title: ReactNode;
   description?: ReactNode;
-  /** texto claro, para seções de fundo escuro */
   inverted?: boolean;
-  /** largura máxima do texto de apoio em px (padrão do design: 330 no mobile e 560 no desktop) */
   descriptionMaxWidth?: { xs: number; md: number };
-  /** ajustes pontuais no título (ex.: tamanho menor no mobile) */
   titleSx?: SxProps<Theme>;
 }
 
-// ==============================|| COMPONENT: SECTION HEADER ||============================== //
-
-// cabeçalho centralizado das seções: eyebrow, título e texto de apoio, que entram em cascata
 export default function SectionHeader({
   eyebrow,
   title,

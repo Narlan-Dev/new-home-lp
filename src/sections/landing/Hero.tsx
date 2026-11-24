@@ -1,7 +1,6 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -10,14 +9,12 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { CONTACT } from 'constants/contact';
 import { COUPLE } from 'constants/event';
-import { HERO_AUTOPLAY_MS, HERO_SLIDES } from 'constants/hero';
+import { HERO_AUTOPLAY_MS, HERO_PANEL_STEP, HERO_PANELS, HERO_SLIDES } from 'constants/hero';
 import { SECTION_IDS } from 'constants/routes';
 import useSlideshow from 'hooks/useSlideshow';
 import { heroBackdrop, heroPlaceholders } from 'themes/theme/default';
@@ -26,10 +23,8 @@ import { onDark, overlay } from 'utils/colorUtils';
 import { buildWhatsappUrl } from 'utils/links';
 import { scrollToSection } from 'utils/scroll';
 
-// assets
 import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon, ImageIcon } from 'assets/icons';
 
-// o autoplay só para enquanto a pessoa está usando as setas ou os indicadores
 const pauseHandlers = (setPaused: (paused: boolean) => void) => ({
   onMouseEnter: () => setPaused(true),
   onMouseLeave: () => setPaused(false),
@@ -37,7 +32,6 @@ const pauseHandlers = (setPaused: (paused: boolean) => void) => ({
   onBlur: () => setPaused(false)
 });
 
-// seta circular do slideshow (somente no desktop, como no design)
 function SlideArrow({
   side,
   label,
@@ -75,17 +69,32 @@ function SlideArrow({
   );
 }
 
-// ==============================|| LANDING - HERO PAGE ||============================== //
-
 export default function Hero() {
   const intl = useIntl();
   const { index, next, prev, goTo, setPaused } = useSlideshow(HERO_SLIDES.length, HERO_AUTOPLAY_MS);
   const showPlaceholderHint = HERO_SLIDES.some((slide) => !slide.image);
+  const currentOf = (panel: number, at = index) => (at + panel * HERO_PANEL_STEP) % HERO_SLIDES.length;
+  const keysAt = (at: number) => Array.from({ length: HERO_PANELS }, (_, panel) => `${panel}:${currentOf(panel, at)}`);
+  const [mounted, setMounted] = useState(() => new Set(keysAt(index)));
+  const [seenIndex, setSeenIndex] = useState(index);
+
+  if (seenIndex !== index) {
+    setSeenIndex(index);
+    setMounted((previous) => new Set([...previous, ...keysAt(index)]));
+  }
 
   useEffect(() => {
-    HERO_SLIDES.forEach(({ image }) => {
-      if (image) new Image().src = image;
-    });
+    const [first, ...others] = HERO_SLIDES.flatMap(({ image }) => (image ? [image] : []));
+    if (!first) return;
+
+    const preloadOthers = () =>
+      others.forEach((src) => {
+        new Image().src = src;
+      });
+    const firstImage = new Image();
+    firstImage.onload = preloadOthers;
+    firstImage.onerror = preloadOthers;
+    firstImage.src = first;
   }, []);
 
   return (
@@ -101,29 +110,68 @@ export default function Hero() {
         '@supports (height: 100svh)': { height: '100svh' },
         minHeight: { xs: 620, md: 660 },
         bgcolor: heroBackdrop,
-        color: 'common.white'
+        color: 'common.white',
+        boxShadow: (theme) => `0 20px 40px -10px ${overlay(theme, 0.35)}`
       }}
     >
-      {/* fotos do casal (slideshow) com véu escuro por cima */}
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0 }}>
-        {HERO_SLIDES.map((slide, slideIndex) => (
-          <Box
-            key={slideIndex}
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              opacity: slideIndex === index ? 1 : 0,
-              transition: 'opacity 900ms ease',
-              backgroundImage: slide.image ? `url("${slide.image}")` : heroPlaceholders[slideIndex % heroPlaceholders.length],
-              backgroundSize: 'cover',
-              backgroundPosition: 'center'
-            }}
-          />
-        ))}
+      <Box aria-hidden sx={{ position: 'absolute', inset: 0, display: 'flex', gap: { xs: 0, md: '6px' } }}>
+        {Array.from({ length: HERO_PANELS }, (_, panel) => {
+          const current = currentOf(panel);
+          return (
+            <Box
+              key={panel}
+              sx={{ position: 'relative', flex: 1, overflow: 'hidden', display: panel === 0 ? 'block' : { xs: 'none', md: 'block' } }}
+            >
+              {HERO_SLIDES.map((slide, slideIndex) => {
+                const active = slideIndex === current;
+                if (!active && !mounted.has(`${panel}:${slideIndex}`)) return null;
+                return (
+                  <Box
+                    key={slideIndex}
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: active ? 1 : 0,
+                      transform: active ? 'scale(1)' : 'scale(1.06)',
+                      transition: `opacity 900ms ease ${panel * 350}ms, transform 6000ms ease-out ${panel * 350}ms`,
+                      '@starting-style': { opacity: 0, transform: 'scale(1.06)' },
+                      '@media (prefers-reduced-motion: reduce)': { transform: 'none', transition: 'opacity 900ms ease' },
+                      backgroundImage: slide.image
+                        ? `url("${slide.image}")`
+                        : heroPlaceholders[(slideIndex + panel) % heroPlaceholders.length],
+                      backgroundSize: 'cover',
+                      backgroundPosition: `${slide.focus ?? 50}% 30%`
+                    }}
+                  />
+                );
+              })}
+            </Box>
+          );
+        })}
       </Box>
-      <Box aria-hidden sx={(theme) => ({ position: 'absolute', inset: 0, bgcolor: overlay(theme, 0.3) })} />
+      <Box
+        aria-hidden
+        sx={(theme) => ({
+          position: 'absolute',
+          inset: 0,
+          background: {
+            xs: `linear-gradient(${overlay(theme, 0.55)}, ${overlay(theme, 0.55)})`,
+            md: `radial-gradient(ellipse 55% 60% at 50% 50%, ${overlay(theme, 0.72)}, ${overlay(theme, 0.42)})`
+          }
+        })}
+      />
 
-      {/* texto principal */}
+      <Box
+        aria-hidden
+        sx={(theme) => ({
+          position: 'absolute',
+          insetInline: 0,
+          bottom: 0,
+          height: { xs: 140, md: 200 },
+          background: `linear-gradient(to bottom, transparent, ${overlay(theme, 0.5)})`
+        })}
+      />
+
       <Stack sx={{ position: 'relative', zIndex: 1, alignItems: 'center', textAlign: 'center', px: 3, gap: { xs: '18px', md: '20px' } }}>
         <Typography
           variant="subtitle2"
@@ -138,8 +186,6 @@ export default function Hero() {
           <SafeFormattedMessage id="landing.hero.eyebrow" />
         </Typography>
 
-        {/* nomes em duas linhas: "Luarnderson" / "& Paty". A 1ª linha tem a largura do "Ana & Lucas" do design (~5 em), então o
-            bloco ocupa o mesmo espaço; o tamanho acompanha a largura da tela (mobile) ou a altura (desktop) para nunca estourar */}
         <Typography
           variant="h1"
           component="h1"
@@ -220,7 +266,6 @@ export default function Hero() {
         </Stack>
       </Stack>
 
-      {/* controles do slideshow */}
       <SlideArrow side="left" label={intl.formatMessage({ id: 'landing.hero.slide.previous' })} onClick={prev} setPaused={setPaused}>
         <ArrowLeftIcon />
       </SlideArrow>
@@ -263,7 +308,6 @@ export default function Hero() {
         })}
       </Stack>
 
-      {/* dica de design: some sozinha quando houver fotos em src/assets/images/hero */}
       {showPlaceholderHint && (
         <Stack
           direction="row"

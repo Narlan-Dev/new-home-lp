@@ -1,13 +1,11 @@
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import ErrorState from 'components/ErrorState';
 import { ROUTES } from 'constants/routes';
@@ -18,15 +16,10 @@ import { isValidDatabaseKey } from 'utils/isValidDatabaseKey';
 import GiftForm from './GiftForm';
 import { giftToFormValues, toCreateGift, toUpdateGift } from './GiftForm.schema';
 
-// types
 import { GiftFormValues } from './GiftForm.types';
 
-// assets
 import { ArrowLeftIcon } from 'assets/icons';
 
-// ==============================|| ADMIN - GIFT FORM PAGE (CREATE / EDIT) ||============================== //
-
-// a mesma tela serve para cadastrar (/admin/gifts/new) e editar (/admin/gifts/:id)
 export default function GiftFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -40,7 +33,6 @@ export default function GiftFormPage() {
   const goToList = () => navigate(ROUTES.ADMIN.GIFTS);
 
   const handleSubmit = (values: GiftFormValues) => {
-    // posição em branco = fim da lista
     const fallbackOrder = nextGiftOrder(list.gifts);
 
     if (id) updateGift.mutate({ id, ...toUpdateGift(values, fallbackOrder) }, { onSuccess: goToList });
@@ -76,7 +68,6 @@ export default function GiftFormPage() {
   } else {
     content = (
       <GiftForm
-        // o formulário recomeça do zero quando troca de presente
         key={current.gift?.id ?? 'new'}
         initialValues={current.gift ? giftToFormValues(current.gift) : undefined}
         submitLabelId={isEdit ? 'admin.gifts.form.submit.edit' : 'admin.gifts.form.submit.create'}

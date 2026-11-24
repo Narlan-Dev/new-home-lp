@@ -1,16 +1,13 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import FormField from 'components/@extended/FormField';
 import Photo from 'components/@extended/Photo';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
@@ -19,18 +16,14 @@ import { ROUTES } from 'constants/routes';
 import { emptyGiftFormValues, GIFT_FORM_FIELDS, giftFieldId } from './GiftForm.constants';
 import { isHttpUrl, validateGiftForm } from './GiftForm.schema';
 
-// types
 import { GiftFormErrors, GiftFormField, GiftFormValues } from './GiftForm.types';
 
 interface GiftFormProps {
   initialValues?: GiftFormValues;
-  /** id da mensagem do botão de envio */
   submitLabelId: string;
   pending: boolean;
   onSubmit: (values: GiftFormValues) => void;
 }
-
-// ==============================|| ADMIN - GIFT FORM ||============================== //
 
 export default function GiftForm({ initialValues = emptyGiftFormValues, submitLabelId, pending, onSubmit }: GiftFormProps) {
   const intl = useIntl();

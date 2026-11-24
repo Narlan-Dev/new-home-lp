@@ -9,7 +9,6 @@ export const ROUTES = {
   }
 } as const;
 
-// âncoras das seções da landing (usadas no menu e nos botões)
 export const SECTION_IDS = {
   EVENT: 'evento',
   ABOUT: 'sobre',

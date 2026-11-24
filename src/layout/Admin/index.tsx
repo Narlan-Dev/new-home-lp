@@ -1,6 +1,5 @@
 import { Link as RouterLink, Outlet } from 'react-router';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -8,20 +7,15 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { COUPLE } from 'constants/event';
 import { ROUTES } from 'constants/routes';
 import { useLogout } from 'framework/rest/auth';
 import useAuth from 'hooks/useAuth';
 
-// assets
 import { ExternalLinkIcon, LogoutIcon } from 'assets/icons';
 
-// os botões do tema são grandes (feitos para a landing); na barra do painel ficam mais compactos
 const headerButtonSx = { px: 2.5, py: 1 };
-
-// ==============================|| LAYOUT - ADMIN ||============================== //
 
 export default function AdminLayout() {
   const { user } = useAuth();

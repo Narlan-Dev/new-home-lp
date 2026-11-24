@@ -18,7 +18,8 @@
     "sandbox": "firebase emulators:exec --only database,auth --project demo-cha-casa-nova \"node scripts/firebase/sandbox-reset.mjs && vite --mode emulator\"",
     "firebase:backup": "node scripts/firebase/backup.mjs",
     "firebase:seed": "node scripts/firebase/seed-gifts.mjs",
-    "firebase:set-admin": "node scripts/firebase/set-admin.mjs"
+    "firebase:set-admin": "node scripts/firebase/set-admin.mjs",
+    "firebase:migrate-root": "node scripts/firebase/migrate-root.mjs"
   },
   "engines": {
     "node": ">=24.12.0"

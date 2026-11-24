@@ -1,16 +1,12 @@
-// material-ui
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import Reveal from 'components/Reveal';
 import Section from 'components/Section';
 import SectionHeader from 'components/SectionHeader';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { SECTION_IDS } from 'constants/routes';
 import { SCHEDULE } from 'constants/schedule';
-
-// ==============================|| LANDING - SCHEDULE PAGE ||============================== //
 
 export default function Schedule() {
   return (
@@ -21,7 +17,6 @@ export default function Schedule() {
         description={<SafeFormattedMessage id="landing.schedule.description" />}
       />
 
-      {/* linha do tempo: cada item sobe em sequência, o marcador "estoura" e a linha até o próximo horário se desenha */}
       <Box component="ol" sx={{ listStyle: 'none', m: '0 auto', p: 0, pt: { xs: '44px', md: 8 }, maxWidth: 760 }}>
         {SCHEDULE.map(({ id, time }, index) => {
           const isLast = index === SCHEDULE.length - 1;
@@ -30,7 +25,7 @@ export default function Schedule() {
             <Reveal key={id} component="li" distance={24} group="schedule" stagger={120} sx={{ display: 'flex', gap: { xs: 2, md: 4 } }}>
               <Typography
                 variant="h3"
-                component="time"
+                component={time ? 'time' : 'span'}
                 sx={{
                   width: { xs: 70, md: 110 },
                   flexShrink: 0,

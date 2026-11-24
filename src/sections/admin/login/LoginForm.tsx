@@ -1,15 +1,12 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 
-// material-ui
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import FormField from 'components/@extended/FormField';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { getLoginErrorMessageId, useLoginMutation } from 'framework/rest/auth';
@@ -19,8 +16,6 @@ type LoginField = 'email' | 'password';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const fieldId = (field: LoginField) => `login-${field}`;
-
-// ==============================|| ADMIN - LOGIN FORM ||============================== //
 
 export default function LoginForm() {
   const intl = useIntl();

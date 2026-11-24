@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-// material-ui
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
@@ -9,34 +8,26 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import GiftSummary from './GiftSummary';
 import ReserveGiftForm from './ReserveGiftForm';
 import ReservedGift from './ReservedGift';
 
-// types
 import { Gift } from 'types/gifts';
 
-// assets
 import { CloseIcon } from 'assets/icons';
 
 interface ReserveGiftDialogProps {
   gift: Gift | null;
   open: boolean;
   onClose: () => void;
-  /** chamado ao terminar a animação de saída (o pai pode então descartar o presente escolhido) */
   onExited: () => void;
 }
 
 const TITLE_ID = 'reserve-gift-title';
 
-// ==============================|| GIFTS - RESERVE DIALOG ||============================== //
-
-// modal em duas etapas: formulário de reserva -> confirmação. Tela cheia no mobile, modal centralizado no desktop.
 export default function ReserveGiftDialog({ gift, open, onClose, onExited }: ReserveGiftDialogProps) {
   const intl = useIntl();
   const theme = useTheme();

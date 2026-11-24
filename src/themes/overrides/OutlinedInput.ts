@@ -1,12 +1,7 @@
-// material-ui
 import { alpha, Theme } from '@mui/material/styles';
 
-// project-imports
 import colors from '../theme/default';
 
-// ==============================|| OVERRIDES - OUTLINED INPUT ||============================== //
-
-// campo de formulário do design: 52px de altura, raio 12, borda de 1px e rótulo fora do campo
 export default function OutlinedInput(theme: Theme) {
   const { palette } = theme.vars;
 

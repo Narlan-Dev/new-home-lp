@@ -1,12 +1,10 @@
 import { ReactNode } from 'react';
 
-// material-ui
 import { SxProps, Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 
 interface SectionProps {
   id?: string;
-  /** fundo da seção: branco, cinza claro (alternado) ou azul escuro */
   tone?: 'default' | 'soft' | 'dark';
   children: ReactNode;
   sx?: SxProps<Theme>;
@@ -14,9 +12,6 @@ interface SectionProps {
 
 const toneBackground = { default: 'background.default', soft: 'background.soft', dark: 'primary.main' } as const;
 
-// ==============================|| COMPONENT: SECTION ||============================== //
-
-// seção de largura total com o conteúdo limitado a 1200px (120px de respiro lateral no frame de 1440)
 export default function Section({ id, tone = 'default', children, sx }: SectionProps) {
   return (
     <Box

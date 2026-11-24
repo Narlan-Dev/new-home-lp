@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
@@ -9,10 +8,8 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { COUPLE } from 'constants/event';
 import { ROUTES, SECTION_IDS } from 'constants/routes';
@@ -20,7 +17,6 @@ import { appear, entrance } from 'utils/animations';
 import { onDark } from 'utils/colorUtils';
 import { scrollToSection } from 'utils/scroll';
 
-// assets
 import { CloseIcon, MenuIcon } from 'assets/icons';
 
 const navLinks = [
@@ -31,9 +27,6 @@ const navLinks = [
   { id: SECTION_IDS.FAQ, labelId: 'header.nav.faq' }
 ];
 
-// ==============================|| COMMON HEADER COMPONENT ||============================== //
-
-// barra de navegação sobre o hero: logo à esquerda e links à direita (menu em gaveta no mobile)
 export default function Header() {
   const intl = useIntl();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,7 +65,6 @@ export default function Header() {
         <Typography
           component="span"
           variant="h2"
-          // o h2 define line-height também em `md`; por isso o override precisa informar os dois breakpoints
           sx={{ display: 'block', fontSize: { xs: '1.75rem', md: '2rem' }, lineHeight: { xs: 1.211, md: 1.211 }, color: 'inherit' }}
         >
           {COUPLE.initials}

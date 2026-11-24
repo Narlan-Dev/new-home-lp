@@ -1,10 +1,6 @@
-// material-ui
 import Box from '@mui/material/Box';
 
-// project-imports
 import LoginForm from 'sections/admin/login/LoginForm';
-
-// ==============================|| ADMIN - LOGIN PAGE ||============================== //
 
 export default function AdminLogin() {
   return (

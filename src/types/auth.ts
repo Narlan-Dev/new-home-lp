@@ -6,12 +6,9 @@ export interface AuthUser {
 }
 
 export interface AuthState {
-  /** o Firebase já informou se há alguém logado e, havendo, o acesso de administrador foi conferido */
   isInitialized: boolean;
   user: AuthUser | null;
-  /** a conta tem `true` em /chaCasaNova/admins/<uid> */
   isAdmin: boolean;
-  /** não foi possível conferir o acesso (ex.: sem rede); `retry` tenta de novo */
   hasError: boolean;
 }
 

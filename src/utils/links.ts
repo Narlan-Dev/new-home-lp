@@ -1,5 +1,3 @@
-// ==============================|| UTILS - EXTERNAL LINKS ||============================== //
-
 export function buildWhatsappUrl(number: string, message?: string) {
   const query = message ? `?text=${encodeURIComponent(message)}` : '';
   return `https://wa.me/${number}${query}`;

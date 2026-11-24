@@ -1,5 +1,3 @@
-// ==============================|| UTILS - SCROLL ||============================== //
-
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function scrollToSection(id: string) {

@@ -1,13 +1,10 @@
-// project-imports
 import { GIFT_LIMITS } from 'constants/gifts';
 
-// types
 import { CreateGift, Gift, UpdateGift } from 'types/gifts';
 import { GiftFormErrors, GiftFormValues } from './GiftForm.types';
 
 const PRICE_FORMAT = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "389,90", "1.299,90", "389.90" ou "R$ 389,9" -> reais; `null` quando não dá para entender o valor */
 export function parsePrice(text: string): number | null {
   const cleaned = text.replace(/R\$|\s/g, '');
   if (!/^\d[\d.,]*$/.test(cleaned)) return null;
@@ -15,11 +12,9 @@ export function parsePrice(text: string): number | null {
   let normalized = cleaned;
   const commaAt = cleaned.indexOf(',');
   if (commaAt >= 0) {
-    // com vírgula, ela é o separador decimal e os pontos são de milhar ("1.299,90")
     if (cleaned.indexOf(',', commaAt + 1) >= 0 || cleaned.lastIndexOf('.') > commaAt) return null;
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
   } else if (cleaned.includes('.')) {
-    // só pontos: "389.90" é decimal, mas "1.299" e "1.299.000" são milhares (grupos de 3 dígitos depois do primeiro)
     const [first, ...rest] = cleaned.split('.');
     if (first !== '0' && rest.every((group) => group.length === 3)) normalized = [first, ...rest].join('');
     else if (rest.length > 1) return null;
@@ -32,16 +27,13 @@ export function parsePrice(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** 1299.9 -> "1.299,90" */
 export const formatPriceInput = (value: number) => PRICE_FORMAT.format(value);
 
-/** campo em branco = automático (`undefined`); texto que não é número vira `NaN` e é recusado na validação */
 const parseOrder = (text: string) => {
   const trimmed = text.trim();
   return trimmed ? Number(trimmed.replace(',', '.')) : undefined;
 };
 
-/** mesma exigência das regras do banco (começa com http:// ou https://), mais a conferência de que é um endereço de verdade */
 export function isHttpUrl(value: string) {
   if (value.length > GIFT_LIMITS.urlMax || !/^https?:\/\/.+/.test(value)) return false;
   try {
@@ -71,7 +63,6 @@ export function validateGiftForm(values: GiftFormValues): GiftFormErrors {
   return errors;
 }
 
-// as conversões abaixo supõem valores já validados; `fallbackOrder` vale quando a posição foi deixada em branco
 export function toCreateGift(values: GiftFormValues, fallbackOrder: number): CreateGift {
   const image = values.image.trim();
 
@@ -84,7 +75,6 @@ export function toCreateGift(values: GiftFormValues, fallbackOrder: number): Cre
   };
 }
 
-/** na edição a foto em branco apaga a anterior (`null` remove o campo no banco) */
 export function toUpdateGift(values: GiftFormValues, fallbackOrder: number): UpdateGift {
   return { ...toCreateGift(values, fallbackOrder), image: values.image.trim() || null };
 }

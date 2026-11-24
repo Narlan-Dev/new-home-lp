@@ -1,6 +1,5 @@
 import { Link as RouterLink } from 'react-router';
 
-// material-ui
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
@@ -8,27 +7,25 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// third-party
 import { useIntl } from 'react-intl';
 
-// project-imports
 import Photo from 'components/@extended/Photo';
+import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { ROUTES } from 'constants/routes';
 
-// types
-import { Gift } from 'types/gifts';
+import { Gift, Reservation } from 'types/gifts';
 
-// assets
 import { EditIcon, ExternalLinkIcon, TrashIcon } from 'assets/icons';
 
 interface GiftRowProps {
   gift: Gift;
-  /** impede novas ações enquanto este presente está sendo excluído */
+  reservation?: Reservation;
+  reserved: boolean;
   disabled?: boolean;
   onDelete: (gift: Gift) => void;
+  onOpen: (gift: Gift) => void;
 }
 
-/** "https://www.loja.com.br/p/123" -> "loja.com.br" (o link completo continua no href) */
 const hostnameOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -37,15 +34,17 @@ const hostnameOf = (url: string) => {
   }
 };
 
-// ==============================|| ADMIN - GIFT ROW ||============================== //
-
-export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowProps) {
+export default function GiftRow({ gift, reservation, reserved, disabled = false, onDelete, onOpen }: GiftRowProps) {
   const intl = useIntl();
 
   return (
     <Box
       component="li"
+      onClick={() => onOpen(gift)}
       sx={{
+        cursor: 'pointer',
+        transition: 'border-color 200ms ease, box-shadow 200ms ease',
+        '&:hover': { borderColor: 'primary.light', boxShadow: '0 8px 20px -14px rgba(47, 40, 39, 0.35)' },
         display: 'grid',
         gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', md: 'auto minmax(0, 1fr) auto' },
         alignItems: 'center',
@@ -67,7 +66,23 @@ export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowPro
           noWrap
           sx={{ fontSize: { xs: '1.375rem', md: '1.5rem' }, lineHeight: { xs: 1.211, md: 1.211 } }}
         >
-          {gift.name}
+          <Link
+            component="button"
+            type="button"
+            underline="none"
+            aria-label={intl.formatMessage({ id: 'admin.gifts.open' }, { name: gift.name })}
+            sx={{
+              display: 'block',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              color: 'inherit',
+              font: 'inherit',
+              textAlign: 'left'
+            }}
+          >
+            {gift.name}
+          </Link>
         </Typography>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: '2px' }}>
           <Typography sx={{ color: 'primary.main', fontWeight: 500, fontSize: '0.9375rem', lineHeight: 1.302 }}>
@@ -77,6 +92,7 @@ export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowPro
             href={gift.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
             underline="hover"
             aria-label={intl.formatMessage({ id: 'admin.gifts.link' }, { host: hostnameOf(gift.url) })}
             sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px', minWidth: 0, color: 'text.secondary', fontSize: '0.875rem' }}
@@ -87,6 +103,15 @@ export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowPro
             <ExternalLinkIcon size={14} />
           </Link>
         </Stack>
+        {reserved && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {reservation ? (
+              <SafeFormattedMessage id="admin.gifts.reservedBy" values={{ name: reservation.name }} />
+            ) : (
+              <SafeFormattedMessage id="admin.gifts.reservedBy.unknown" />
+            )}
+          </Typography>
+        )}
       </Stack>
 
       <Stack
@@ -100,15 +125,16 @@ export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowPro
       >
         <Chip
           size="small"
-          variant={gift.reserved ? 'filled' : 'outlined'}
-          color={gift.reserved ? 'secondary' : 'default'}
-          label={intl.formatMessage({ id: gift.reserved ? 'admin.gifts.status.reserved' : 'admin.gifts.status.available' })}
+          variant={reserved ? 'filled' : 'outlined'}
+          color={reserved ? 'secondary' : 'default'}
+          label={intl.formatMessage({ id: reserved ? 'admin.gifts.status.reserved' : 'admin.gifts.status.available' })}
         />
-        <Stack direction="row" sx={{ gap: 0.5 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5 }}>
           <IconButton
             component={RouterLink}
             to={ROUTES.ADMIN.giftEdit(gift.id)}
             disabled={disabled}
+            onClick={(event) => event.stopPropagation()}
             aria-label={intl.formatMessage({ id: 'admin.gifts.edit' }, { name: gift.name })}
             sx={{ color: 'text.primary' }}
           >
@@ -116,7 +142,10 @@ export default function GiftRow({ gift, disabled = false, onDelete }: GiftRowPro
           </IconButton>
           <IconButton
             disabled={disabled}
-            onClick={() => onDelete(gift)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete(gift);
+            }}
             aria-label={intl.formatMessage({ id: 'admin.gifts.delete' }, { name: gift.name })}
             sx={{ color: 'error.main' }}
           >

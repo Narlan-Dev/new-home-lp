@@ -1,23 +1,18 @@
 import { ReactNode } from 'react';
 
-// material-ui
 import { SxProps, Theme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 
 interface ErrorStateProps {
   message: ReactNode;
-  /** quando informado, mostra o botão "Tentar de novo" */
   onRetry?: () => void;
   retrying?: boolean;
   sx?: SxProps<Theme>;
 }
-
-// ==============================|| COMPONENT: ERROR STATE ||============================== //
 
 export default function ErrorState({ message, onRetry, retrying = false, sx }: ErrorStateProps) {
   return (

@@ -1,18 +1,13 @@
 import { Navigate, useLocation } from 'react-router';
 
-// project-imports
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import ErrorState from 'components/ErrorState';
 import Loader from 'components/Loader';
 import { ROUTES } from 'constants/routes';
 import useAuth from 'hooks/useAuth';
 
-// types
 import { GuardProps } from 'types/auth';
 
-// ==============================|| ADMIN GUARD ||============================== //
-
-// só entra quem está logado E consta em /chaCasaNova/admins (login e permissão, como AuthGuard + RoleGuard da cinova-portal)
 export default function AdminGuard({ children }: GuardProps) {
   const { isInitialized, user, isAdmin, hasError, retry } = useAuth();
   const location = useLocation();

@@ -1,6 +1,5 @@
 import { createContext, ReactNode, useCallback, useState } from 'react';
 
-// project-imports
 import ConfirmDialog, { ConfirmDialogProps } from './ConfirmDialog';
 
 export type ConfirmOptions = Omit<ConfirmDialogProps, 'onConfirm' | 'onCancel' | 'open' | 'onClose' | 'onExited'>;
@@ -13,9 +12,6 @@ interface PendingConfirm {
   resolve: (confirmed: boolean) => void;
 }
 
-// ==============================|| MODAL - CONFIRM PROVIDER ||============================== //
-
-// mesmo uso do `useConfirm` da cinova-portal (`await confirm({ ... })`), sem depender do jotai
 export default function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const [open, setOpen] = useState(false);
@@ -31,7 +27,6 @@ export default function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const settle = (confirmed: boolean) => {
     pending?.resolve(confirmed);
-    // o diálogo sai com animação; `pending` só é descartado quando ela termina (onExited)
     setOpen(false);
   };
 

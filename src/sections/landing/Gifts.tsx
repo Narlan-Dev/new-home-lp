@@ -1,47 +1,49 @@
 import { useState } from 'react';
 
-// material-ui
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
-// project-imports
 import Reveal from 'components/Reveal';
 import Section from 'components/Section';
 import SectionHeader from 'components/SectionHeader';
 import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import ErrorState from 'components/ErrorState';
-import { GIFTS_PREVIEW_COUNT } from 'constants/gifts';
+import Pagination from 'components/Pagination';
+import { GIFTS_PAGE_SIZE } from 'constants/gifts';
 import { SECTION_IDS } from 'constants/routes';
 import { useGifts } from 'framework/rest/gifts';
+import { useRealtimeGifts } from 'framework/rest/realtime';
+import { pageCountOf, paginate } from 'utils/gifts';
+import { scrollToSection } from 'utils/scroll';
 import GiftCard from 'sections/gifts/GiftCard';
 import GiftCardSkeleton from 'sections/gifts/GiftCardSkeleton';
 import ReserveGiftDialog from 'sections/gifts/ReserveGiftDialog';
 
-// types
 import { Gift } from 'types/gifts';
 
-// quantos esqueletos aparecem enquanto a lista carrega (uma fileira no desktop, duas no mobile)
 const SKELETON_COUNT = 4;
 
 const gridSx = {
   display: 'grid',
-  gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-  gridAutoRows: { xs: 'minmax(440px, auto)', md: 'auto' },
+  gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(4, minmax(0, 1fr))' },
   gap: { xs: '12px', md: 3 },
   pt: { xs: '44px', md: 8 }
 };
 
-// ==============================|| LANDING - GIFTS PAGE ||============================== //
-
 export default function Gifts() {
-  const [expanded, setExpanded] = useState(false);
+  const [page, setPage] = useState(1);
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const { gifts, isLoading, error, isFetching, refetch } = useGifts();
+  useRealtimeGifts();
 
-  const visibleGifts = expanded ? gifts : gifts.slice(0, GIFTS_PREVIEW_COUNT);
-  const hasMore = !expanded && gifts.length > GIFTS_PREVIEW_COUNT;
+  const { page: currentPage, items: visibleGifts } = paginate(gifts, page, GIFTS_PAGE_SIZE);
+  const pageCount = pageCountOf(gifts.length, GIFTS_PAGE_SIZE);
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    scrollToSection(SECTION_IDS.GIFTS);
+  };
 
   const handleReserve = (gift: Gift) => {
     setSelectedGift(gift);
@@ -75,7 +77,6 @@ export default function Gifts() {
   } else {
     content = (
       <Box sx={gridSx}>
-        {/* os cards sobem em sequência (esquerda para a direita) conforme aparecem na tela */}
         {visibleGifts.map((gift) => (
           <Reveal key={gift.id} group="gifts" stagger={90} distance={32} sx={{ display: 'flex' }}>
             <GiftCard gift={gift} onReserve={handleReserve} />
@@ -95,18 +96,15 @@ export default function Gifts() {
 
       {content}
 
-      {hasMore && (
+      {!isLoading && !error && pageCount > 1 && (
         <Reveal variant="fade" sx={{ display: 'flex', justifyContent: 'center', pt: { xs: '36px', md: 7 } }}>
-          <Button variant="outlined" onClick={() => setExpanded(true)}>
-            <SafeFormattedMessage id="landing.gifts.cta.more" />
-          </Button>
+          <Pagination page={currentPage} pageCount={pageCount} onChange={handlePageChange} />
         </Reveal>
       )}
 
-      {/* a `key` reinicia o estado do modal a cada presente escolhido */}
       <ReserveGiftDialog
         key={selectedGift?.id ?? 'none'}
-        gift={selectedGift}
+        gift={selectedGift ? (gifts.find((gift) => gift.id === selectedGift.id) ?? selectedGift) : null}
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onExited={() => setSelectedGift(null)}

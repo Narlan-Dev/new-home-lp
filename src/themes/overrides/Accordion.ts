@@ -1,14 +1,9 @@
-// material-ui
 import { Theme } from '@mui/material/styles';
 
-// project-imports
 import { BREAKPOINTS } from 'config';
 
 const mdUp = `@media (min-width:${BREAKPOINTS.md}px)`;
 
-// ==============================|| OVERRIDES - ACCORDION ||============================== //
-
-// item de FAQ do design: apenas uma linha divisória inferior, sem cartão nem sombra
 export default function Accordion(theme: Theme) {
   const { palette } = theme.vars;
 
@@ -36,7 +31,6 @@ export default function Accordion(theme: Theme) {
           '&.Mui-focusVisible': { backgroundColor: 'transparent', outline: `2px solid ${palette.secondary.main}`, outlineOffset: 2 }
         },
         content: { margin: 0, '&.Mui-expanded': { margin: 0 } },
-        // o design usa um "+" fixo (sem girar) tanto aberto quanto fechado
         expandIconWrapper: { color: palette.secondary.main, '&.Mui-expanded': { transform: 'none' } }
       }
     },
