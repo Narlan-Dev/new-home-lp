@@ -13,7 +13,8 @@ export const COUPLE = {
 export const EVENT = {
   startsAt: '2027-01-16T19:00:00-03:00',
   endsAt: '2027-01-16T22:00:00-03:00',
-  address: 'Ministério Apostólico Vida no Espírito'
+  address: 'Ministério Apostólico Vida no Espírito',
+  mapUrl: 'https://maps.app.goo.gl/HGzLhHLtUKLbsRSq5'
 } as const;
 
 export const ABOUT_PHOTO: string | undefined = aboutPhoto;

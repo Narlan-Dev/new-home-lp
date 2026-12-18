@@ -14,7 +14,6 @@ import SafeFormattedMessage from 'components/@extended/SafeFormattedMessage';
 import { COUPLE, EVENT } from 'constants/event';
 import { SECTION_IDS } from 'constants/routes';
 import { buildIcs, downloadTextFile } from 'utils/calendar';
-import { buildMapsUrl } from 'utils/links';
 
 import { CalendarIcon, ClockIcon, IconProps, PinIcon } from 'assets/icons';
 
@@ -121,7 +120,7 @@ export default function EventInfo() {
           <Button variant="contained" onClick={handleAddToCalendar}>
             <SafeFormattedMessage id="landing.event.cta.calendar" />
           </Button>
-          <Button variant="outlined" href={buildMapsUrl(EVENT.address)} target="_blank" rel="noopener noreferrer">
+          <Button variant="outlined" href={EVENT.mapUrl} target="_blank" rel="noopener noreferrer">
             <SafeFormattedMessage id="landing.event.cta.map" />
           </Button>
         </Stack>
